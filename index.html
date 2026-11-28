@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="حضور">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>حضور مدارس الأحد (تجريبي)</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>حضور مدارس الأحد</h1><span class="tag">نسخة تجريبية</span><span id="status" class="status">جاري تحميل النموذج...</span></header>
+
+<main>
+<!-- حضور -->
+<section id="tab-attend" class="tab active">
+  <div class="cam" id="attCam">
+    <video id="attVideo" playsinline muted autoplay></video>
+    <canvas id="attOverlay"></canvas>
+    <div class="cam-off" id="attOff">الكاميرا مقفولة</div>
+  </div>
+  <div class="row">
+    <button id="attStart" class="primary">شغّل الحضور</button>
+    <button id="attFlip" class="ghost">قلب الكاميرا</button>
+  </div>
+  <div class="row small"><span id="attInfo">لسه ما اتسجلش حد. روح لتبويب "تسجيل وش".</span></div>
+  <h3>الحاضرين (<span id="presentCount">0</span>)</h3>
+  <ul id="presentList" class="list"></ul>
+  <h3>لسه ما حضرش (<span id="absentCount">0</span>)</h3>
+  <ul id="absentList" class="list"></ul>
+  <div class="row">
+    <button id="attSave" class="primary">حفظ الجلسة</button>
+    <button id="attReset" class="ghost">جلسة جديدة</button>
+    <button id="attCopy" class="ghost">نسخ القائمة</button>
+  </div>
+  <details class="box"><summary>اختبار على صورة من المعرض</summary>
+    <p class="hint">اختار صورة فيها وش أو أكتر، والتطبيق يقولك مين اللي اتعرف عليه.</p>
+    <input type="file" id="photoTest" accept="image/*">
+    <div id="photoResult" class="hint"></div>
+    <canvas id="photoCanvas"></canvas>
+  </details>
+</section>
+
+<!-- تسجيل -->
+<section id="tab-enroll" class="tab">
+  <label class="lbl">اسم الشخص</label>
+  <input id="enName" type="text" placeholder="مثلا: مينا جورج" autocomplete="off">
+  <div class="cam" id="enCam">
+    <video id="enVideo" playsinline muted autoplay></video>
+    <canvas id="enOverlay"></canvas>
+    <div class="prompt" id="enPrompt"></div>
+    <div class="cam-off" id="enOff">الكاميرا مقفولة</div>
+  </div>
+  <div class="dots" id="enDots"></div>
+  <div class="row">
+    <button id="enStart" class="primary">افتح الكاميرا وابدأ التسجيل</button>
+    <button id="enFlip" class="ghost">قلب الكاميرا</button>
+  </div>
+  <div id="enResult" class="box hidden">
+    <img id="enCrop" alt="" width="96" height="96">
+    <div><div id="enSummary"></div>
+      <div class="row">
+        <button id="enSave" class="primary">حفظ</button>
+        <button id="enRetry" class="ghost">إعادة</button>
+      </div>
+    </div>
+  </div>
+  <p class="hint">بيتاخد حوالي 12 لقطة من وضعيات مختلفة. اللقطات بتتحول لبصمات أرقام وبتتمسح فورا. بيتحفظ بس البصمات وصورة صغيرة واحدة للوش.</p>
+</section>
+
+<!-- الأشخاص -->
+<section id="tab-people" class="tab">
+  <h3>المسجلين (<span id="pCount">0</span>)</h3>
+  <ul id="peopleList" class="list"></ul>
+  <h3>الإعدادات</h3>
+  <div class="box col">
+    <label class="lbl">حساسية التعرف: <b id="thrVal">0.50</b> <span class="hint">(أقل = أدق وأصعب، أعلى = أسهل وأغلط أكتر)</span></label>
+    <input id="thr" type="range" min="0.35" max="0.65" step="0.01" value="0.50">
+  </div>
+  <h3>السجل</h3>
+  <ul id="sessionList" class="list"></ul>
+  <div class="box col">
+    <button id="clearAll" class="danger">مسح كل البيانات من التليفون</button>
+    <p class="hint" id="storageInfo"></p>
+  </div>
+</section>
+</main>
+
+<nav>
+  <button data-tab="attend" class="active"><span>✅</span>حضور</button>
+  <button data-tab="enroll"><span>➕</span>تسجيل وش</button>
+  <button data-tab="people"><span>👥</span>الأشخاص</button>
+</nav>
+<div id="toast"></div>
+<script src="lib/face-api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
