@@ -1,7 +1,7 @@
 'use strict';
 const $ = s => document.querySelector(s);
 const fa = faceapi;
-const VER = 'v1';
+const VER = 'v2';
 
 /* ---------- storage (IndexedDB) ---------- */
 const DBN = 'faceatt';
@@ -39,7 +39,7 @@ async function dbClear() {
 /* ---------- state ---------- */
 let people = [];      // {id,name,descs:[[128]],crop,created}
 let peopleF = [];     // same with Float32Array descs
-let threshold = parseFloat(localStorage.getItem('thr') || '0.5');
+let threshold = parseFloat(localStorage.getItem('thr2') || '0.58');
 let modelsReady = false;
 let present = new Map(); // id -> {t:ms, dist}
 let hits = new Map();    // id -> consecutive hits
@@ -57,6 +57,7 @@ const fmtDate = ts => { const d = new Date(ts); return d.getFullYear() + '-' + p
 async function loadModels() {
   try {
     try { await fa.tf.setBackend('webgl'); } catch (e) { await fa.tf.setBackend('cpu'); }
+    try { fa.tf.env().set('WEBGL_FORCE_F16_TEXTURES', false); } catch (e) {}
     await fa.tf.ready();
     await Promise.all([
       fa.nets.tinyFaceDetector.loadFromUri('models'),
@@ -239,6 +240,12 @@ $('#enSave').addEventListener('click', async () => {
 /* ---------- attendance ---------- */
 let attOn = false, attBusy = false;
 let lastDrawn = [];
+const dbg = { det: '-', faces: 0, best: null, ms: 0, err: '' };
+function renderDbg(video) {
+  const b = dbg.best;
+  $('#attInfo').innerHTML = 'وش ظاهر: <b>' + (dbg.faces ? 'أيوه (' + dbg.faces + ')' : 'لأ') + '</b> · أقرب مسافة: <b>' + (b ? b.d.toFixed(2) + ' (' + esc(b.name || '') + ')' : '-') + '</b> · الحد: ' + threshold.toFixed(2) +
+    '<br><small>كاشف: ' + dbg.det + ' · ' + dbg.ms + 'ms · فيديو ' + video.videoWidth + 'x' + video.videoHeight + ' · ' + fa.tf.getBackend() + ' · مسجلين: ' + peopleF.length + ' (' + peopleF.reduce((n, p) => n + p.descs.length, 0) + ' بصمة)' + (dbg.err ? '<br>خطأ: ' + esc(dbg.err) : '') + '</small>';
+}
 async function attLoop() {
   if (!attOn) return;
   const video = $('#attVideo');
@@ -246,25 +253,30 @@ async function attLoop() {
     attBusy = true;
     try {
       const t0 = performance.now();
-      const res = await fa.detectAllFaces(video, tinyOpts()).withFaceLandmarks().withFaceDescriptors();
+      let res = await fa.detectAllFaces(video, ssdOpts()).withFaceLandmarks().withFaceDescriptors();
+      let det = 'ssd';
+      if (!res.length) { res = await fa.detectAllFaces(video, new fa.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 })).withFaceLandmarks().withFaceDescriptors(); det = 'tiny'; }
       const o = prepOverlay($('#attOverlay'), video);
       const mirror = cams.attend.facing === 'user';
       const seen = new Set();
+      dbg.det = det; dbg.faces = res.length; dbg.best = null;
       for (const r of res) {
         const m = match(r.descriptor);
+        if (!dbg.best || m.best.d < dbg.best.d) dbg.best = { name: m.best.name, d: m.best.d };
         if (m.ok) {
           seen.add(m.best.id);
           const h = (hits.get(m.best.id) || 0) + 1; hits.set(m.best.id, h);
-          if (h >= 2 && !present.has(m.best.id)) { present.set(m.best.id, { t: Date.now(), d: m.best.d }); renderAttend(); if (navigator.vibrate) navigator.vibrate(60); }
+          if ((h >= 2 || m.best.d < threshold - 0.1) && !present.has(m.best.id)) { present.set(m.best.id, { t: Date.now(), d: m.best.d }); renderAttend(); if (navigator.vibrate) navigator.vibrate(60); }
           drawBox(o, r.detection.box, mirror, '#1e9e57', m.best.name + '  ' + m.best.d.toFixed(2));
         } else {
           const near = m.best.id ? ('؟ ' + m.best.name + ' ' + m.best.d.toFixed(2)) : 'غير معروف';
           drawBox(o, r.detection.box, mirror, '#d9534f', near);
         }
       }
+      dbg.ms = Math.round(performance.now() - t0); dbg.err = '';
       for (const k of [...hits.keys()]) if (!seen.has(k)) hits.set(k, 0);
-      $('#attInfo').textContent = res.length + ' وش ظاهر · ' + Math.round(performance.now() - t0) + ' ملي ثانية للإطار';
-    } catch (e) { console.error(e); }
+      renderDbg(video);
+    } catch (e) { console.error(e); dbg.err = String(e && e.message || e); renderDbg(video); }
     attBusy = false;
   }
   requestAnimationFrame(attLoop);
@@ -356,7 +368,7 @@ document.addEventListener('click', async e => {
   if (p && confirm('تمسح ' + p.name + '؟')) { await dbDel('people', p.id); present.delete(p.id); await reloadPeople(); }
 });
 $('#thr').value = threshold; $('#thrVal').textContent = threshold.toFixed(2);
-$('#thr').addEventListener('input', e => { threshold = parseFloat(e.target.value); $('#thrVal').textContent = threshold.toFixed(2); localStorage.setItem('thr', threshold); });
+$('#thr').addEventListener('input', e => { threshold = parseFloat(e.target.value); $('#thrVal').textContent = threshold.toFixed(2); localStorage.setItem('thr2', threshold); });
 $('#clearAll').addEventListener('click', async () => {
   if (confirm('تمسح كل الأشخاص والجلسات من التليفون؟') && confirm('متأكد؟ مفيش رجوع.')) { await dbClear(); present.clear(); await reloadPeople(); toast('اتمسح كل حاجة'); }
 });

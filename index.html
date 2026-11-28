@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="icon-192.png">
 <title>حضور مدارس الأحد (تجريبي)</title>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
 <header><h1>حضور مدارس الأحد</h1><span class="tag">نسخة تجريبية</span><span id="status" class="status">جاري تحميل النموذج...</span></header>
@@ -80,8 +80,8 @@
   <ul id="peopleList" class="list"></ul>
   <h3>الإعدادات</h3>
   <div class="box col">
-    <label class="lbl">حساسية التعرف: <b id="thrVal">0.50</b> <span class="hint">(أقل = أدق وأصعب، أعلى = أسهل وأغلط أكتر)</span></label>
-    <input id="thr" type="range" min="0.35" max="0.65" step="0.01" value="0.50">
+    <label class="lbl">حساسية التعرف: <b id="thrVal">0.58</b> <span class="hint">(أقل = أدق وأصعب، أعلى = أسهل وأغلط أكتر)</span></label>
+    <input id="thr" type="range" min="0.35" max="0.70" step="0.01" value="0.58">
   </div>
   <h3>السجل</h3>
   <ul id="sessionList" class="list"></ul>
@@ -99,6 +99,6 @@
 </nav>
 <div id="toast"></div>
 <script src="lib/face-api.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

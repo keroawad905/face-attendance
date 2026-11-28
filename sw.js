@@ -1,4 +1,4 @@
-const CACHE = 'faceatt-v1';
+const CACHE = 'faceatt-v2';
 const FILES = ['./','index.html','style.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/face-api.js',
  'models/tiny_face_detector_model-weights_manifest.json','models/tiny_face_detector_model.bin',
  'models/ssd_mobilenetv1_model-weights_manifest.json','models/ssd_mobilenetv1_model.bin',
@@ -8,5 +8,10 @@ self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c =>
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  const u = new URL(e.request.url);
+  if (/\.(html|js|css)$/.test(u.pathname) || u.pathname.endsWith('/')) {
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(k => k.put(e.request, c)); return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(r => r || fetch(e.request)));
 });
